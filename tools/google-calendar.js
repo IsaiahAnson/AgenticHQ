@@ -84,7 +84,7 @@ async function auth() {
         }
       }
     });
-    server.listen(REDIRECT_PORT);
+    server.listen(REDIRECT_PORT, '127.0.0.1');
   });
 }
 
