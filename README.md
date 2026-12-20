@@ -1,14 +1,42 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/banner-dark.svg"><img src="docs/art/banner-light.svg" width="100%" alt="Agentic HQ, a local mission control for AI coding agents. The banner shows the ring of agent-built pages around the Second Brain orb, with four of the homepage widgets beside it."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/banner-dark.svg"><img src="docs/art/banner-light.svg" width="100%" alt="Agentic HQ, a local mission control for AI coding agents. The banner shows the ring of agent-built pages around the Second Brain orb, with four of the homepage widgets beside it." /></picture>
 </p>
 
-**A local mission control for AI coding agents.** One page on `localhost` shows what your agents are running, what they built, what they learned and what is waiting on you, with a Second Brain map of your whole workspace in the middle.
+<h1 align="center">Agentic HQ</h1>
+
+<p align="center">
+  <strong>A local mission control for AI coding agents: what your agents run, build, and learn on one localhost page.</strong>
+</p>
+
+<p align="center">
+  <img alt="Network" src="https://img.shields.io/badge/Network-127.0.0.1%20Local%20Only-0f766e?style=flat-square" />
+  <img alt="Runtime" src="https://img.shields.io/badge/Runtime-Node.js%2022%2B-1e3a5f?style=flat-square" />
+  <img alt="Build Step" src="https://img.shields.io/badge/Build%20Step-None-10b981?style=flat-square" />
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-d97706?style=flat-square" /></a>
+  <br />
+  <img alt="NodeJS" src="https://img.shields.io/badge/node.js-%236DA55F.svg?style=flat-square&logo=node.js&logoColor=white" />
+  <img alt="JavaScript" src="https://img.shields.io/badge/javascript-%23323330.svg?style=flat-square&logo=javascript&logoColor=%23F7DF1E" />
+  <img alt="HTML5" src="https://img.shields.io/badge/html5-%23E34F26.svg?style=flat-square&logo=html5&logoColor=white" />
+  <img alt="CSS" src="https://img.shields.io/badge/css-%23663399.svg?style=flat-square&logo=css&logoColor=white" />
+  <img alt="Three.js" src="https://img.shields.io/badge/threedotjs-%23000000.svg?style=flat-square&logo=threedotjs&logoColor=white" />
+  <img alt="D3.js" src="https://img.shields.io/badge/D3.JS-%23000000.svg?style=flat-square&logo=D3&logoColor=%23ff823e" />
+  <img alt="Claude Code" src="https://img.shields.io/badge/Claude%20Code-%23D97757.svg?style=flat-square&logo=claudecode&logoColor=white" />
+</p>
+
+---
+
+**Agentic HQ** puts what your agents are running, what they built, what they learned, and what is waiting on you on one page at `localhost`, with a Second Brain map of your whole workspace in the middle.
 
 It works with Claude Code, Codex, GitHub Copilot CLI and the Claude API, runs on `127.0.0.1` only, and needs nothing but Node.
 
-Plain Node.js server, no framework and no build step · vanilla HTML, CSS and JS · three.js and d3 bundled · MIT
+- **Plain Node.js Server:** No framework, no build step, and zero server dependencies (`three.js` and `d3` bundled).
+- **Multi-Agent Support:** Claude Code, Codex, GitHub Copilot CLI, and the Claude API.
+- **Local-First Security:** Both servers listen on `127.0.0.1` only and enforce local `Host`/`Origin` checks.
+- **Safe Sandbox Demo:** Run `npm run demo` to explore with made-up data without touching your real files or logs.
 
-![Agentic HQ homepage on demo data: widgets around a ring of agent-built pages, with the Second Brain orb in the middle](docs/screenshots/home.webp)
+<p align="center">
+  <img src="docs/screenshots/home.webp" alt="Agentic HQ homepage on demo data: widgets around a ring of agent-built pages, with the Second Brain orb in the middle" width="840" />
+</p>
 
 <img src="docs/art/divider.svg" width="100%" height="8" alt="">
 
@@ -21,6 +49,8 @@ npm run demo
 Then open http://localhost:50170.
 
 The demo copies the kit into a temporary sandbox and fills it with a made-up team: projects, inbox, calendar, routines, lessons and a month of agent usage. The server runs in demo mode: the feeds answer from `demo/fixtures/`, every action is refused, and your own files, agent logs and accounts are never read. Every screenshot below comes from it.
+
+<img src="docs/art/divider.svg" width="100%" height="8" alt="">
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-what-dark.svg"><img src="docs/art/icon-what-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> What it does
 
@@ -126,7 +156,7 @@ You are setting this up for your user, inside their workspace. Respect what you 
 ### Optional settings
 
 | Setting in `os-config.json` | What it does |
-|---|---|
+| --- | --- |
 | `runners` | The command for each agent a deck card can pick: `claude`, `codex`, `copilot`, `claude-api` |
 | `places` | Folders outside HQ: the companion tools, the agent handoff workbench, the Orca worktree |
 | `backup` | Where `tools/repo-backup.ps1` writes Git bundles; `tools/hq-doctor.mjs` checks them |
@@ -136,10 +166,12 @@ You are setting this up for your user, inside their workspace. Respect what you 
 
 The routine installer and backup helpers use PowerShell and Task Scheduler, so they are Windows-only. The server and the Second Brain are plain Node.
 
+<img src="docs/art/divider.svg" width="100%" height="8" alt="">
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-guides-dark.svg"><img src="docs/art/icon-guides-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> The guides
 
 | Part | Guide | What it covers |
-|---|---|---|
+| --- | --- | --- |
 | Second Brain | [BRAIN.md](BRAIN.md) | Departments, apps, skills, search and the file viewer |
 | Routines | [ROUTINES.md](ROUTINES.md) | Everything on a schedule, for the widget and the Routines tab |
 | Usage | [USAGE.md](USAGE.md) | Skill runs, routine runs and app use, or "not measured" |
@@ -148,9 +180,11 @@ The routine installer and backup helpers use PowerShell and Task Scheduler, so t
 | Artifact ring | [RING.md](RING.md) | Teaching your agent to put every build on the ring |
 | Look and feel | [REDESIGN.md](REDESIGN.md) | Reskinning the whole OS from one token block |
 
+<img src="docs/art/divider.svg" width="100%" height="8" alt="">
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-folders-dark.svg"><img src="docs/art/icon-folders-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> Folder map
 
-```
+```text
 agentic-hq/
   server.js         the HQ server (no dependencies); starts the Second Brain engine too
   os-config.json    ports, runners, skills deck, Micro Apps, email
@@ -173,6 +207,8 @@ agentic-hq/
 
 HQ writes to `data/`, `os-runs/`, `artifacts/` and the generated Second Brain files. Ring pages in `artifacts/` are served sandboxed.
 
+<img src="docs/art/divider.svg" width="100%" height="8" alt="">
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-security-dark.svg"><img src="docs/art/icon-security-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> Security model
 
 - Both servers (HQ and the Second Brain engine) listen on `127.0.0.1` only, so nothing on your network can reach them.
@@ -188,6 +224,8 @@ HQ writes to `data/`, `os-runs/`, `artifacts/` and the generated Second Brain fi
 - Outside calls happen only in the parts you switch on: the calendar and email tools (Google), AI Radar (public feeds, then one reasoning call through your agent's command-line tool), the `claude-api` runner (with your own key), and whatever agent a runner starts. Two calls come from the server itself: with `ANTHROPIC_ADMIN_KEY` set, the usage meters read Anthropic's organization cost report (a read-only request, repeated every few minutes while HQ runs; see [WIRING.md](WIRING.md)), and with `ANTHROPIC_API_KEY` set, a context request that asks for an AI summary (`node tools/hq-context.mjs --ai`) makes one Claude API call.
 - What it reads: your workspace (names, sizes, dates and markdown links), `config/` and `snapshots/`, and, if `"readers.claudeCode"` is on, Claude Code's scheduled tasks and session logs (to count runs, tokens and tool calls; only command names and local port numbers are kept, never full commands or message text). It stores no credentials of its own.
 
+<img src="docs/art/divider.svg" width="100%" height="8" alt="">
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-tests-dark.svg"><img src="docs/art/icon-tests-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> Tests
 
 ```bash
@@ -196,6 +234,8 @@ npm test
 
 Runs the `node --test` suites in `test/` and `tests/`. It needs Node 22 or newer: `node --test` expands the file patterns itself only from Node 21, and the Windows shell does not expand them.
 
+<img src="docs/art/divider.svg" width="100%" height="8" alt="">
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-license-dark.svg"><img src="docs/art/icon-license-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> License
 
-MIT. Agentic HQ grew out of the RUBRIC Agentic OS starter kit by Jay E of [RoboNuggets](https://robonuggets.com), which is also MIT-licensed. Its original copyright and permission notice stay in [LICENSE](LICENSE), as the license requires. Bundled third-party files (three.js, d3, marked, thinking-orbs and two fonts) keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+**[MIT](LICENSE).** Agentic HQ grew out of the RUBRIC Agentic OS starter kit by Jay E of [RoboNuggets](https://robonuggets.com), which is also MIT-licensed. Its original copyright and permission notice stay in [LICENSE](LICENSE), as the license requires. Bundled third-party files (`three.js`, `d3`, `marked`, `thinking-orbs` and two fonts) keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
