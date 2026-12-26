@@ -62,7 +62,7 @@ Object.assign(env, { HQ_DEMO: '1', PORT: String(port), BRAIN_PORT: String(port +
 
 const step = (label, file, ...args) => {
   if (!fs.existsSync(path.join(dir, file))) return;
-  const r = spawnSync(process.execPath, ['--no-warnings', file, ...args], { cwd: dir, env, stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
+  const r = spawnSync(process.execPath, ['--no-warnings', file, ...args], { cwd: dir, env, stdio: ['ignore', 'ignore', 'inherit'], timeout: 120000, windowsHide: true });
   if (r.status !== 0) { console.error(`  ${label} failed (exit ${r.status}).`); process.exit(1); }
   console.log(`  ${label}: done`);
 };

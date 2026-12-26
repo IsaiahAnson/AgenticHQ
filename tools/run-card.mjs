@@ -30,7 +30,7 @@ else {
   let skip = null;
   try { await fetch(HQ + '/api/health', { signal: AbortSignal.timeout(5000) }); } catch { skip = 'HQ is not running'; }
   if (!skip && ['claude', 'codex', 'copilot'].includes(agent)) {
-    try { execFileSync(process.execPath, [path.join(ROOT, 'tools', 'usage-check.mjs'), `--agent=${agent}`], { stdio: 'pipe' }); }
+    try { execFileSync(process.execPath, [path.join(ROOT, 'tools', 'usage-check.mjs'), `--agent=${agent}`], { stdio: 'pipe', timeout: 15000 }); }
     catch (e) { if (e.status === 3) skip = `${agent} usage is low`; }
   }
   if (skip) {

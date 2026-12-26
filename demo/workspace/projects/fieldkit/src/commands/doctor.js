@@ -3,7 +3,7 @@ import { statfsSync } from "node:fs";
 
 function version(cmd, args) {
   try {
-    return execFileSync(cmd, args, { encoding: "utf8" }).trim();
+    return execFileSync(cmd, args, { encoding: "utf8", timeout: 5000 }).trim();
   } catch {
     return null;
   }

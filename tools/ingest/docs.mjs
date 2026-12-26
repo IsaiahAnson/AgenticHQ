@@ -34,15 +34,21 @@ function plainText(text) {
 }
 
 async function docxText(file) {
-  const escaped = file.replaceAll("'", "''");
-  const command = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead('${escaped}'); try{$e=$z.GetEntry('word/document.xml'); if($e){$r=New-Object IO.StreamReader($e.Open()); try{$r.ReadToEnd()}finally{$r.Dispose()}}}finally{$z.Dispose()}`;
+  const command = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead($env:HQ_DOCX_FILE); try{$e=$z.GetEntry('word/document.xml'); if($e){$r=New-Object IO.StreamReader($e.Open()); try{$r.ReadToEnd()}finally{$r.Dispose()}}}finally{$z.Dispose()}`;
   const encoded = Buffer.from(command, 'utf16le').toString('base64');
-  try { return (await exec('powershell.exe', ['-NoProfile', '-EncodedCommand', encoded], { maxBuffer: 12 * 1024 * 1024, windowsHide: true })).stdout; } catch { return null; }
+  try {
+    return (await exec('powershell.exe', ['-NoProfile', '-EncodedCommand', encoded], {
+      maxBuffer: 12 * 1024 * 1024,
+      timeout: 30000,
+      windowsHide: true,
+      env: { ...process.env, HQ_DOCX_FILE: file },
+    })).stdout;
+  } catch { return null; }
 }
 
 async function pdfText(file) {
   const code = "import sys; from pypdf import PdfReader; print('\\n'.join((p.extract_text() or '') for p in PdfReader(sys.argv[1]).pages))";
-  try { return (await exec('python', ['-c', code, file], { maxBuffer: 12 * 1024 * 1024, windowsHide: true })).stdout; } catch { return null; }
+  try { return (await exec('python', ['-c', code, file], { maxBuffer: 12 * 1024 * 1024, timeout: 30000, windowsHide: true })).stdout; } catch { return null; }
 }
 
 function filenameDate(file) {

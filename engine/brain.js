@@ -236,7 +236,7 @@ function copyToClipboard(text) {
     : process.platform === 'darwin' ? [['pbcopy', []]]
       : [['xclip', ['-selection', 'clipboard']], ['xsel', ['-ib']]];
   for (const [cmd, args] of tries) {
-    const r = spawnSync(cmd, args, { input: text });
+    const r = spawnSync(cmd, args, { input: text, timeout: 5000 });
     if (r.status === 0) return r;
   }
   return { status: 1 };

@@ -19,11 +19,18 @@ const abs = p => /^[a-z]:/i.test(p) ? p : path.join(KIT, p);
 const OK_RESULTS = { 0: 'ok', 267009: 'running', 267011: 'not run yet', 267010: 'disabled', 267008: 'ready' };
 
 function windowsTasks(cfg) {
-  const names = [...(cfg.prefixes || []).map(p => p + '*'), ...(cfg.extra || [])].map(n => `'${n.replace(/'/g, "''")}'`).join(',');
-  if (!names) return [];   // no names would list every task on the PC
-  const ps = `$ErrorActionPreference='SilentlyContinue'; @(Get-ScheduledTask -TaskName ${names} | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo; [pscustomobject]@{ name=$_.TaskName; state=[string]$_.State; next=if($i.NextRunTime){$i.NextRunTime.ToString('o')}else{$null}; last=if($i.LastRunTime -and $i.LastRunTime.Year -gt 2000){$i.LastRunTime.ToString('o')}else{$null}; result=$i.LastTaskResult; missed=$i.NumberOfMissedRuns; action=(($_.Actions | ForEach-Object { ($_.Execute + ' ' + $_.Arguments).Trim() }) -join ' ; '); trig=(($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task','' -replace 'Trigger','' }) -join ', ') } }) | ConvertTo-Json -Compress`;
+  const rawNames = [...(cfg.prefixes || []).map(p => p + '*'), ...(cfg.extra || [])].map(String).filter(Boolean);
+  if (!rawNames.length) return [];   // no names would list every task on the PC
+  const ps = `$ErrorActionPreference='SilentlyContinue'; $names=@($env:HQ_TASK_NAMES | ConvertFrom-Json); @(Get-ScheduledTask -TaskName $names | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo; [pscustomobject]@{ name=$_.TaskName; state=[string]$_.State; next=if($i.NextRunTime){$i.NextRunTime.ToString('o')}else{$null}; last=if($i.LastRunTime -and $i.LastRunTime.Year -gt 2000){$i.LastRunTime.ToString('o')}else{$null}; result=$i.LastTaskResult; missed=$i.NumberOfMissedRuns; action=(($_.Actions | ForEach-Object { ($_.Execute + ' ' + $_.Arguments).Trim() }) -join ' ; '); trig=(($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task','' -replace 'Trigger','' }) -join ', ') } }) | ConvertTo-Json -Compress`;
   let list = [];
-  try { list = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8', timeout: 20000, windowsHide: true }) || '[]'); } catch { return []; }
+  try {
+    list = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      encoding: 'utf8',
+      timeout: 20000,
+      windowsHide: true,
+      env: { ...process.env, HQ_TASK_NAMES: JSON.stringify(rawNames) },
+    }) || '[]');
+  } catch { return []; }
   if (!Array.isArray(list)) list = [list];
   return list.map(t => {
     const job = (cfg.jobs || {})[t.name] || {};

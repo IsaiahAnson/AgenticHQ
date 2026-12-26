@@ -14,7 +14,7 @@
 import { google } from 'googleapis';
 import { createServer } from 'http';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -60,9 +60,11 @@ async function auth() {
 
   console.log('\nOpening browser for authorization - pick the account whose calendar you use\n');
   console.log(authUrl);
-  const opener = process.platform === 'win32' ? `start "" "${authUrl}"`
-    : process.platform === 'darwin' ? `open "${authUrl}"` : `xdg-open "${authUrl}"`;
-  exec(opener);
+  const parsedAuthUrl = new URL(authUrl);
+  if (parsedAuthUrl.protocol !== 'https:') throw new Error('Refusing to open non-HTTPS authorization URL');
+  const [openerCmd, openerArgs] = process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', authUrl]]
+    : process.platform === 'darwin' ? ['open', [authUrl]] : ['xdg-open', [authUrl]];
+  execFile(openerCmd, openerArgs, { timeout: 10000, windowsHide: true }, () => {});
 
   return new Promise((resolve) => {
     const server = createServer(async (req, res) => {

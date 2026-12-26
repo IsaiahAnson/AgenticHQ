@@ -233,7 +233,7 @@ function readJsonl(file, { limit = Infinity, since = null } = {}) {
   return rows;
 }
 const run = (cmd, args, ms = 60000) => new Promise((res, rej) => {
-  execFile(cmd, args, { maxBuffer: 12e6, timeout: ms, windowsHide: true, shell: process.platform === 'win32' }, (err, stdout, stderr) => {
+  execFile(cmd, args, { maxBuffer: 12e6, timeout: ms, windowsHide: true }, (err, stdout, stderr) => {
     if (err && !stdout) return rej(new Error(String(stderr || err.message).slice(0, 300)));
     res(stdout);
   });
@@ -285,8 +285,7 @@ async function getEmail() {
   if (!EMAIL.enabled) return { needsSetup: true };
   /* local addition: "googleDir" reads Gmail through tools/gmail.js with an existing Google sign-in folder, no gws needed */
   if (EMAIL.googleDir) {
-    /* run() goes through the Windows shell, so a folder with a space ("My Mail") must be quoted */
-    const dirArg = `"${String(EMAIL.googleDir).replace(/"/g, '')}"`;
+    const dirArg = String(EMAIL.googleDir);
     const [out, drafts] = await Promise.all([run('node', [path.join(KIT, 'tools', 'gmail.js'), 'rows', dirArg], 60000), waitingDrafts(dirArg)]);
     const d = JSON.parse(out.slice(out.indexOf('{')));
     const rows = (d.rows || []).map(r => ({ id: r.id, subject: r.subject, from: r.rawFrom.replace(/<.*/, '').replace(/"/g, '').trim(), unread: r.unread, ts: r.ts, snippet: r.snippet,
@@ -296,12 +295,12 @@ async function getEmail() {
       flagged: rows.filter(r => r.kind === 'partnerships' || r.kind === 'leads').slice(0, 6), mix: { partnerships: count('partnerships'), leads: count('leads'), personal: count('personal'), other: count('other') } };
   }
   const cli = /^[A-Za-z0-9._-]+$/.test(EMAIL.command || 'gws') ? (EMAIL.command || 'gws') : 'gws';
-  const list = jsonFrom(await run(cli, ['gmail', 'users', 'messages', 'list', '--params', '"{\\"userId\\":\\"me\\",\\"q\\":\\"newer_than:1d -category:promotions\\",\\"maxResults\\":40}"']));
+  const list = jsonFrom(await run(cli, ['gmail', 'users', 'messages', 'list', '--params', JSON.stringify({ userId: 'me', q: 'newer_than:1d -category:promotions', maxResults: 40 })]));
   const ids = (list.messages || []).slice(0, 18).map(m => m.id).filter(id => /^[A-Za-z0-9]+$/.test(id));
   const rows = [];
   for (const id of ids) {
     try {
-      const m = jsonFrom(await run(cli, ['gmail', 'users', 'messages', 'get', '--params', `"{\\"userId\\":\\"me\\",\\"id\\":\\"${id}\\",\\"format\\":\\"metadata\\"}"`], 25000));
+      const m = jsonFrom(await run(cli, ['gmail', 'users', 'messages', 'get', '--params', JSON.stringify({ userId: 'me', id, format: 'metadata' })], 25000));
       const h = {}; (m.payload?.headers || []).forEach(x => h[x.name.toLowerCase()] = x.value);
       const subject = h.subject || '(no subject)', rawFrom = h.from || '';
       const kind = PARTNER_HINTS.test(subject) ? 'partnerships' : LEAD_HINTS.test(subject) ? 'leads' : PERSONAL_FROM.test(rawFrom) ? 'personal' : 'other';
@@ -668,7 +667,8 @@ function startJob({ id, model, effort, prompt, quiet, skillId, agent, context, o
   const childEnv = { ...process.env };
   delete childEnv.ANTHROPIC_ADMIN_KEY; // reporting key never reaches an agent runner
   if (agent !== 'claude-api') delete childEnv.ANTHROPIC_API_KEY; // only the opt-in API card spends credits
-  try { child = spawn(cmd, { cwd: fs.existsSync(cwd) ? cwd : KIT, shell: true, windowsHide: true, env: childEnv }); }
+  const jobTimeoutMs = Math.max(1000, Number(R.timeoutMs || CFG.jobTimeoutMs) || 30 * 60 * 1000);
+  try { child = spawn(cmd, { cwd: fs.existsSync(cwd) ? cwd : KIT, shell: true, windowsHide: true, env: childEnv, timeout: jobTimeoutMs }); }
   catch (e) { log.end('SPAWN ERROR: ' + e.message + '\n'); child = null; }
   const job = { jobId, id, agent, model, effort, logFile, status: 'running', quiet: !!quiet, started: Date.now(), ended: null, code: null, report: null, result: '', context };
   JOBS.set(jobId, job);
@@ -1243,7 +1243,7 @@ const server = http.createServer(async (req, res) => {
       const rt = HQ_TASKS[String(id || '').replace(/^rt:/, '')];
       if (!rt) return sendJson(res, { error: 'not a Windows HQ routine' }, 400);
       if (p2 === '/api/routine-run') {
-        try { await run('schtasks', ['/Run', '/TN', '"' + rt[0] + '"'], 20000); } catch (e) { return sendJson(res, { error: e.message }, 500); }
+        try { await run('schtasks', ['/Run', '/TN', rt[0]], 20000); } catch (e) { return sendJson(res, { error: e.message }, 500); }
         return sendJson(res, { ok: true, task: rt[0] });
       }
       const runs = path.join(KIT, 'os-runs');
