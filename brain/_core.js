@@ -1116,6 +1116,14 @@ window.BrainCore = (function () {
     S.skin.drawLabels(ctx, cand.slice(0, max), S);
   }
 
+  // append() treats strings as text. Only the caller supplies element names and classes.
+  function element(tag, className, ...children) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.append(...children);
+    return el;
+  }
+
   // ======================= tooltip =======================
   function showTip(e) {
     const tip = document.getElementById('brain-tip');
@@ -1124,7 +1132,7 @@ window.BrainCore = (function () {
     tip.style.opacity = 1;
     tip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + 'px';
     tip.style.top = Math.min(e.clientY + 14, innerHeight - 120) + 'px';
-    tip.innerHTML = tipHTML(n);
+    renderTip(tip, n);
   }
 
   function fmtBytes(b) {
@@ -1141,22 +1149,58 @@ window.BrainCore = (function () {
     return Math.round(d / 86400e3) + 'd ago';
   }
 
-  function accBadge(n) {
-    return `<span class="badge" style="border-color:${ACC[n.access]};color:${ACC[n.access]}">${ACCL[n.access] || n.access}</span>`;
+  function badge(label, color) {
+    const el = element('span', 'badge', label);
+    el.style.borderColor = el.style.color = color;
+    return el;
   }
 
-  function tipHTML(n) {
-    const c = colorOf(n);
-    if (n.type === 'router') return '<b>AGENTS md</b><div class="tmut">Last edited '+HQTime.dateTime(n.mtime)+'</div>'+((n.editAliases||[]).map(a=>'<div class="tfaint">'+a.name.replace('.md',' md')+': '+HQTime.dateTime(a.mtime)+'</div>').join(''));
-    if (n.type === 'agent') {
-      if (n.reach) return `<b style="color:${c}">${n.label} - VPS agent</b><div class="tmut">Reaches ${n.reachTotal} synced files over Syncthing. ${n.secretsExcluded} secret files locked out.</div>${accBadge(n)}`;
-      return `<b style="color:${c}">${n.label} - employee agent</b><div class="tmut">${n.desc || ''}</div><div class="tfaint">${(n.links || []).length} skills + memory grants · click to spotlight</div>`;
+  function accBadge(n) {
+    return badge(ACCL[n.access] || n.access || '', ACC[n.access]);
+  }
+
+  function dot(color) {
+    const el = element('span', 'dot');
+    el.style.backgroundColor = color;
+    return el;
+  }
+
+  function renderTip(tip, n) {
+    const title = element('b', '', n.label);
+    const info = text => element('div', 'tmut', text);
+    const hint = text => element('div', 'tfaint', text);
+    tip.replaceChildren(title);
+    if (n.type === 'router') {
+      title.textContent = 'AGENTS md';
+      tip.append(info('Last edited ' + HQTime.dateTime(n.mtime)));
+      for (const a of n.editAliases || []) tip.append(hint(a.name.replace('.md', ' md') + ': ' + HQTime.dateTime(a.mtime)));
+    } else if (n.type === 'agent') {
+      title.style.color = colorOf(n);
+      if (n.reach) {
+        title.append(' - VPS agent');
+        tip.append(info(`Reaches ${n.reachTotal} synced files over Syncthing. ${n.secretsExcluded} secret files locked out.`), accBadge(n));
+      } else {
+        title.append(' - employee agent');
+        tip.append(info(n.desc || ''), hint(`${(n.links || []).length} skills + memory grants · click to spotlight`));
+      }
+    } else if (n.type === 'hub') {
+      tip.append(info(n.hubKind === 'dept' ? 'Department - click to filter' : S.layerLabel[n.layer]));
+    } else if (n.type === 'app') {
+      tip.append(info(`${n.kind.toUpperCase()} · ${n.desc || ''}`), accBadge(n));
+      if (n.status === 'needs-auth') tip.append(badge('needs auth', '#ffae42'));
+    } else if (n.type === 'routine') {
+      tip.append(info(`${n.schedule} · runs on ${n.runner}`), accBadge(n));
+    } else if (n.type === 'dir') {
+      title.style.color = colorOf(n);
+      title.append('/');
+      tip.append(info(`${n.files} files · ${n.mdFiles} md · ${fmtBytes(n.size)}`), info(n.path),
+        hint(`click to ${n.expanded ? 'collapse' : 'expand'}`), accBadge(n));
+    } else {
+      title.style.color = colorOf(n);
+      tip.append(info(`${S.deptLabel[n.dept] || ''} · ${fmtBytes(n.size)} · ${timeAgo(n.mtime)}`),
+        info(n.path), hint('click to inspect · double-click to fly'), accBadge(n));
+      if (n.secret) tip.append(badge('secret - never syncs', '#ef4444'));
     }
-    if (n.type === 'hub') return `<b>${n.label}</b><div class="tmut">${n.hubKind === 'dept' ? 'Department - click to filter' : S.layerLabel[n.layer]}</div>`;
-    if (n.type === 'app') return `<b>${n.label}</b><div class="tmut">${n.kind.toUpperCase()} · ${n.desc || ''}</div>${accBadge(n)}${n.status === 'needs-auth' ? '<span class="badge" style="border-color:#ffae42;color:#ffae42">needs auth</span>' : ''}`;
-    if (n.type === 'routine') return `<b>${n.label}</b><div class="tmut">${n.schedule} · runs on ${n.runner}</div>${accBadge(n)}`;
-    if (n.type === 'dir') return `<b style="color:${c}">${n.label}/</b><div class="tmut">${n.files} files · ${n.mdFiles} md · ${fmtBytes(n.size)}</div><div class="tmut">${n.path}</div><div class="tfaint">click to ${n.expanded ? 'collapse' : 'expand'}</div>${accBadge(n)}`;
-    return `<b style="color:${c}">${n.label}</b><div class="tmut">${S.deptLabel[n.dept] || ''} · ${fmtBytes(n.size)} · ${timeAgo(n.mtime)}</div><div class="tmut">${n.path}</div><div class="tfaint">click to inspect · double-click to fly</div>${accBadge(n)}${n.secret ? '<span class="badge" style="border-color:#ef4444;color:#ef4444">secret - never syncs</span>' : ''}`;
   }
 
   // ======================= selection + detail card =======================
@@ -1166,29 +1210,54 @@ window.BrainCore = (function () {
     if (!n) { card.style.display = 'none'; return; }
     card.style.display = 'block';
     const c = colorOf(n);
-    let stats = '', actions = '', title = n.label;
+    let stats = '', title = n.label;
+    const actions = element('div', 'card-actions');
+    function action(key, label) {
+      const button = element('button', 'act', label);
+      button.dataset.act = key;
+      actions.append(button);
+      return button;
+    }
     if (n.type === 'file') {
       // /name skill nodes carry no ext of their own; their path (…/SKILL.md) says what they are
       const ext = n.ext || (/\.[a-z0-9]+$/i.exec(n.path || '') || [''])[0].toLowerCase();
       stats = `${fmtBytes(n.size)} · ${timeAgo(n.mtime)} · ${ext || 'file'}`;
-      const viewable = TEXT_EXT.has(ext);
-      actions = `${viewable ? `<button class="act" data-act="view">View here</button>` : ''}<button class="act" data-act="open">Open on device</button><button class="act" data-act="copy">Copy path</button>`;
+      if (TEXT_EXT.has(ext)) action('view', 'View here');
+      action('open', 'Open on device');
+      action('copy', 'Copy path');
     } else if (n.type === 'dir') {
       title += '/';
       stats = `${n.files} files · ${n.mdFiles} md · ${fmtBytes(n.size)}`;
-      actions = `<button class="act" data-act="toggle">${n.expanded ? 'Collapse' : 'Expand'}</button><button class="act" data-act="open">Open folder</button><button class="act" data-act="copy">Copy path</button>`;
+      action('toggle', n.expanded ? 'Collapse' : 'Expand');
+      action('open', 'Open folder');
+      action('copy', 'Copy path');
     } else if (n.type === 'app') {
       stats = `${n.kind.toUpperCase()} · ${n.status}`;
     } else if (n.type === 'routine' && n.auto) {
       // Automations ring: read-only status of a hidden agentic job
-      const a = n.auto, esc = s => String(s ?? '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
+      const a = n.auto;
       const when = t => t ? HQTime.dateTime(t) : '—';
       const wd = a.watchdog === 'watchdog' ? 'This is the watchdog' : a.watchdog || '—';
-      stats = `${esc(n.schedule)} · ${esc(n.runner)}${a.learns ? ' · <b>self-learning</b>' : ''}
-        <div class="tmut" style="margin-top:6px">Last run ${when(a.lastRun)} · ${esc(a.lastResult)}${a.warn ? ' ⚠' : ''} · Next ${when(a.nextRun)}</div>
-        <div class="tmut">Watchdog: ${esc(wd)}${a.learns || a.audits ? ' · <a href="http://localhost:50000/artifacts/change-watchdog.html" target="_blank" rel="noopener">latest audit</a>' : ''}</div>
-        ${a.script ? `<div class="tmut">Runs: <code>${esc(a.script)}</code></div>` : ''}
-        ${a.writes.length ? `<div class="tmut">Writes: ${a.writes.map(w => `<code>${esc(w)}</code>`).join(', ')}</div>` : ''}`;
+      stats = document.createDocumentFragment();
+      stats.append(`${n.schedule} · ${n.runner}`);
+      if (a.learns) stats.append(' · ', element('b', '', 'self-learning'));
+      const last = element('div', 'tmut', `Last run ${when(a.lastRun)} · ${a.lastResult || ''}${a.warn ? ' ⚠' : ''} · Next ${when(a.nextRun)}`);
+      last.style.marginTop = '6px';
+      const watchdog = element('div', 'tmut', 'Watchdog: ', wd);
+      if (a.learns || a.audits) {
+        const audit = element('a', '', 'latest audit');
+        audit.href = 'http://localhost:50000/artifacts/change-watchdog.html';
+        audit.target = '_blank';
+        audit.rel = 'noopener';
+        watchdog.append(' · ', audit);
+      }
+      stats.append(last, watchdog);
+      if (a.script) stats.append(element('div', 'tmut', 'Runs: ', element('code', '', a.script)));
+      if (a.writes.length) {
+        const writes = element('div', 'tmut', 'Writes: ');
+        a.writes.forEach((w, i) => writes.append(i ? ', ' : '', element('code', '', w)));
+        stats.append(writes);
+      }
     } else if (n.type === 'routine') {
       stats = `${n.schedule} · runs on ${n.runner}`;
     } else if (n.type === 'agent') {
@@ -1197,7 +1266,8 @@ window.BrainCore = (function () {
         : `Employee agent · ${(n.links || []).length} scoped grants (skills + memory)`;
     } else if (n.type === 'router') {
       stats = 'The single front door - routes every request';
-      actions = `<button class="act" data-act="view">View here</button><button class="act" data-act="open">Open on device</button>`;
+      action('view', 'View here');
+      action('open', 'Open on device');
     } else if (n.type === 'hub') {
       stats = n.hubKind === 'dept' ? 'Department cluster' : S.layers.find(l => l.key === n.layer)?.blurb || '';
     }
@@ -1208,26 +1278,36 @@ window.BrainCore = (function () {
       else if (l.t === n.id && pass(l.sn)) neigh.push({ n: l.sn, k: l.k, w: l.w });
     }
     neigh.sort((a, b) => (b.w || 1) - (a.w || 1));
-    const rows = neigh.slice(0, 16).map(e =>
-      `<div class="nrow" data-id="${escapeAttr(e.n.id)}"><span class="dot" style="background:${colorOf(e.n)}"></span><span class="nlab">${e.n.label}</span><span class="nkind">${e.k}${e.w > 1 ? ' ×' + e.w : ''}</span></div>`).join('');
-    card.innerHTML = `
-      <div class="card-head">
-        <div>
-          <div class="card-title">${title}</div>
-          <div class="card-badges">
-            <span class="badge" style="border-color:${c};color:${c}">${n.type === 'file' || n.type === 'dir' ? (S.st.view === 'folders' ? (n.top || '(root)') : (S.deptLabel[n.dept] || n.layer)) : (S.layerLabel[n.layer] || n.type)}</span>
-            ${n.access ? accBadge(n) : ''}
-            ${n.secret ? '<span class="badge" style="border-color:#ef4444;color:#ef4444">secret</span>' : ''}
-          </div>
-        </div>
-        <button id="card-close">×</button>
-      </div>
-      <div class="card-stats">${stats}</div>
-      ${n.desc ? `<div class="card-desc">${n.desc}</div>` : ''}
-      ${n.path ? `<div class="card-path">${n.path}</div>` : ''}
-      <div class="card-actions">${actions}<button class="act" data-act="fly">Fly to</button>${(n.type === 'app' || n.type === 'routine' || n.type === 'agent') ? '<button class="act" data-act="edit">Edit</button>' : ''}${n.type !== 'router' ? '<button class="act" data-act="remove" style="border-color:#ef4444;color:#ef4444">Remove</button>' : ''}</div>
-      ${rows ? `<div class="card-sub">Connections</div><div class="card-neigh">${rows}</div>` : ''}`;
-    card.querySelector('#card-close').onclick = () => select(null);
+    const group = n.type === 'file' || n.type === 'dir'
+      ? (S.st.view === 'folders' ? (n.top || '(root)') : (S.deptLabel[n.dept] || n.layer))
+      : (S.layerLabel[n.layer] || n.type);
+    const badges = element('div', 'card-badges', badge(group, c));
+    if (n.access) badges.append(accBadge(n));
+    if (n.secret) badges.append(badge('secret', '#ef4444'));
+    const close = element('button', '', '×');
+    close.id = 'card-close';
+    close.onclick = () => select(null);
+    const heading = element('div', '', element('div', 'card-title', title), badges);
+    card.replaceChildren(element('div', 'card-head', heading, close), element('div', 'card-stats', stats));
+    if (n.desc) card.append(element('div', 'card-desc', n.desc));
+    if (n.path) card.append(element('div', 'card-path', n.path));
+    action('fly', 'Fly to');
+    if (['app', 'routine', 'agent'].includes(n.type)) action('edit', 'Edit');
+    if (n.type !== 'router') {
+      const remove = action('remove', 'Remove');
+      remove.style.borderColor = remove.style.color = '#ef4444';
+    }
+    card.append(actions);
+    if (neigh.length) {
+      const rows = element('div', 'card-neigh');
+      for (const e of neigh.slice(0, 16)) {
+        const kind = e.k + (e.w > 1 ? ' ×' + e.w : '');
+        const row = element('div', 'nrow', dot(colorOf(e.n)), element('span', 'nlab', e.n.label), element('span', 'nkind', kind));
+        row.dataset.id = e.n.id;
+        rows.append(row);
+      }
+      card.append(element('div', 'card-sub', 'Connections'), rows);
+    }
     card.querySelectorAll('.act').forEach(b => b.onclick = async () => {
       const act = b.dataset.act;
       if (act === 'view') openViewer(n.path || (S.router && S.router.path));
@@ -1254,8 +1334,6 @@ window.BrainCore = (function () {
     });
   }
 
-  function escapeAttr(s) { return s.replace(/"/g, '&quot;'); }
-
   async function apiOpen(path) {
     if (!path) return;
     try {
@@ -1273,25 +1351,43 @@ window.BrainCore = (function () {
     const drawer = document.getElementById('brain-viewer');
     drawer.classList.add('open');
     drawer.querySelector('.v-title').textContent = path.split('/').pop();
-    drawer.querySelector('.v-path').innerHTML = escapeHTML(path).replace(/\//g, '/<wbr>');   // wraps at folders, never mid-name
+    const pathEl = drawer.querySelector('.v-path');
+    pathEl.replaceChildren();
+    path.split('/').forEach((part, i) => {
+      if (i) pathEl.append('/', document.createElement('wbr'));
+      pathEl.append(part);
+    });
     const body = drawer.querySelector('.v-body');
-    body.innerHTML = '<div class="v-loading">Loading…</div>';
+    const message = text => body.replaceChildren(element('div', 'v-loading', text));
+    message('Loading…');
     drawer.querySelector('.v-open').onclick = () => apiOpen(path);
     drawer.querySelector('.v-copy').onclick = () => { navigator.clipboard.writeText((window.QUIET_SNAPSHOT?.root ? QUIET_SNAPSHOT.root + '/' : '') + path); toast('Path copied'); };
     try {
       const r = await fetch('/api/file?path=' + encodeURIComponent(path));
       const d = await r.json();
-      if (d.error === 'binary') { body.innerHTML = '<div class="v-loading">Binary file - opening on device instead.</div>'; apiOpen(path); return; }
-      if (d.error) { body.innerHTML = '<div class="v-loading">' + d.error + '</div>'; return; }
-      if (ext === '.md' && window.marked) {
-        // a skill or memory file opens with a YAML header (--- name / description ---); show it as a tidy
-        // info block instead of letting markdown turn it into a stray rule and heading
+      if (d.error === 'binary') { message('Binary file - opening on device instead.'); apiOpen(path); return; }
+      if (d.error) { message(d.error); return; }
+      if (ext === '.md' && window.marked && window.DOMPurify?.isSupported) {
+        // Keep raw HTML visible as source. Sanitize the rendered Markdown too (including link URLs).
         const fm = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(d.content);
-        body.innerHTML = (fm ? frontMatterHTML(fm[1]) : '') + '<div class="md-body">' + marked.parse(fm ? d.content.slice(fm[0].length) : d.content) + '</div>';
-        body.querySelectorAll('a').forEach(a => {
+        const renderer = new marked.Renderer();
+        renderer.html = escapeHTML;
+        const markdown = marked.parse(fm ? d.content.slice(fm[0].length) : d.content, { renderer });
+        const md = element('div', 'md-body');
+        md.append(DOMPurify.sanitize(markdown, {
+          RETURN_DOM_FRAGMENT: true,
+          ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'a', 'img',
+            'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'input',
+            'table', 'thead', 'tbody', 'tr', 'th', 'td'],
+          ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'align', 'start', 'type', 'checked', 'disabled'],
+        }));
+        body.replaceChildren();
+        if (fm) body.append(frontMatter(fm[1]));
+        body.append(md);
+        md.querySelectorAll('a[href]').forEach(a => {
+          const href = a.getAttribute('href');
+          if (/^https?:/i.test(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; return; }
           a.onclick = ev => {
-            const href = a.getAttribute('href') || '';
-            if (/^https?:/i.test(href)) { a.target = '_blank'; return; }
             ev.preventDefault();
             const baseDir = path.split('/').slice(0, -1).join('/');
             let target = href.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -1300,15 +1396,14 @@ window.BrainCore = (function () {
           };
         });
       } else {
-        body.innerHTML = '<pre class="code-body"></pre>';
-        body.querySelector('pre').textContent = d.content;
+        body.replaceChildren(element('pre', 'code-body', d.content));
       }
-    } catch (e) { body.innerHTML = '<div class="v-loading">Failed: ' + e.message + '</div>'; }
+    } catch (e) { message('Failed: ' + e.message); }
   }
 
   function escapeHTML(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   // simple YAML: "key: value" lines, indented or list lines continue the value above, nested maps flatten
-  function frontMatterHTML(src) {
+  function frontMatter(src) {
     const rows = [];
     for (const line of src.split(/\r?\n/)) {
       const m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
@@ -1316,8 +1411,12 @@ window.BrainCore = (function () {
       else if (rows.length && line.trim()) rows[rows.length - 1][1] += (rows[rows.length - 1][1] ? ' ' : '') + line.trim().replace(/^-\s*/, '');
     }
     if (!rows.length) return '';
-    const clean = v => v.replace(/^["'>|]\s*/, '').replace(/["']$/, '');
-    return '<dl class="fm-block">' + rows.map(([k, v]) => `<dt>${escapeHTML(k)}</dt><dd>${escapeHTML(clean(v)) || '<span class="fm-none">-</span>'}</dd>`).join('') + '</dl>';
+    const block = element('dl', 'fm-block');
+    for (const [key, value] of rows) {
+      const clean = value.replace(/^["'>|]\s*/, '').replace(/["']$/, '');
+      block.append(element('dt', '', key), element('dd', '', clean || element('span', 'fm-none', '-')));
+    }
+    return block;
   }
 
   function normalizePath(p) {
@@ -1367,9 +1466,17 @@ window.BrainCore = (function () {
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  function seg(id, options, value, onPick) {
-    return `<div class="seg" id="${id}">` + options.map(o =>
-      `<button data-v="${o.v}" class="${o.v === value ? 'on' : ''}">${o.label}</button>`).join('') + '</div>';
+  function seg(id, label, options, value) {
+    const buttons = element('div', 'seg');
+    buttons.id = 'seg-' + id;
+    for (const option of options) {
+      const button = element('button', option.v === value ? 'on' : '', option.label);
+      button.dataset.v = option.v;
+      buttons.append(button);
+    }
+    const section = element('div', '', element('div', 'p-sub', label), buttons);
+    section.dataset.sec = id;
+    return section;
   }
   function wireSeg(id, cb) {
     const el = document.getElementById(id);
@@ -1390,13 +1497,15 @@ window.BrainCore = (function () {
   function buildPanels() {
     const skin = S.skin;
     // HUD (top-left): Rubric brand block
-    const hexSvg = `<svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#a37cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="7"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(-24 24 24)" opacity="0.7"/><circle cx="41" cy="16" r="2.5" fill="currentColor" stroke="none"/></svg>`;
-    document.getElementById('brain-hud').innerHTML = `
-      <div class="hud-brand">${hexSvg}<span class="hud-rubric">RUBRIC</span><span class="hud-product">SECOND BRAIN</span></div>
-      <div class="hud-skin">${skin.title}</div>
-      <div class="hud-tag">${skin.tagline}</div>
+    const hud = document.getElementById('brain-hud');
+    hud.innerHTML = `
+      <div class="hud-brand"><svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#a37cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="7"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(-24 24 24)" opacity="0.7"/><circle cx="41" cy="16" r="2.5" fill="currentColor" stroke="none"/></svg><span class="hud-rubric">RUBRIC</span><span class="hud-product">SECOND BRAIN</span></div>
+      <div class="hud-skin"></div>
+      <div class="hud-tag"></div>
       <div class="hud-stats" id="brain-stats"></div>
       <div class="hud-fps" id="brain-fps"></div>`;
+    hud.querySelector('.hud-skin').textContent = skin.title;
+    hud.querySelector('.hud-tag').textContent = skin.tagline;
 
     // control panel (top-right)
     const st = S.st;
@@ -1414,30 +1523,19 @@ window.BrainCore = (function () {
       // (low = hugs the router, high = pushed to the rim)
       ...S.departments.map(d => ({ k: 'dist_' + d.key, label: d.label + ' distance' })),
     ];
-    document.getElementById('brain-panel').innerHTML = `
+    const panel = document.getElementById('brain-panel');
+    panel.innerHTML = `
       <div class="p-search" data-sec="search">
-        <input id="brain-search" placeholder="Search ${(S.meta.totalFiles || 0).toLocaleString()} files… ( / )" autocomplete="off">
+        <input id="brain-search" autocomplete="off">
         <div id="brain-results"></div>
       </div>
-      <div data-sec="layout"><div class="p-sub">Layout</div>
-      ${seg('seg-layout', [{ v: 'force', label: 'Force' }, { v: 'circle', label: 'Circle' }, { v: 'hex', label: 'Hex' }, { v: 'rings', label: 'Rings' }, { v: 'deck', label: 'Deck' }], st.layout)}</div>
-      <div data-sec="view"><div class="p-sub">View</div>
-      ${seg('seg-view', [{ v: 'context', label: 'Departments' }, { v: 'folders', label: 'Folders' }], st.view)}</div>
-      <div data-sec="color"><div class="p-sub">Colour by</div>
-      ${seg('seg-color', [{ v: 'dept', label: 'Department' }, { v: 'access', label: 'Access' }], st.colorBy)}</div>
-      <div data-sec="acc"><div class="p-sub">Access filter</div>
-      ${seg('seg-acc', [{ v: 'all', label: 'All' }, { v: 'remote', label: 'Remote' }, { v: 'local', label: 'This computer' }], st.acc)}</div>
-      ${skin.variantSeg ? `<div data-sec="variant"><div class="p-sub">${skin.variantSeg.label}</div>` + seg('seg-variant', skin.variantSeg.options, st[skin.variantSeg.key]) + '</div>' : ''}
       <div data-sec="colours"><div class="p-sub row"><span>Colours</span><button id="clr-toggle" class="mini">show</button></div>
       <div id="clr-body" style="display:none"></div></div>
       <div data-sec="tweak"><div class="p-sub row"><span>Tweak</span><button id="tweak-toggle" class="mini">show</button></div>
       <div id="tweak-body" style="display:none">
-        ${sliders.map(s => `
-          <div class="sl"><div class="sl-head"><span>${s.label}</span><span class="sl-val" id="v-${s.k}">${(st[s.k] ?? 0.5).toFixed(2)}</span></div>
-          <input type="range" min="0" max="100" value="${(st[s.k] ?? 0.5) * 100}" data-k="${s.k}"></div>`).join('')}
-        <label class="chk"><input type="checkbox" id="chk-cross" ${st.cross ? 'checked' : ''}> Note-to-note links</label>
-        <label class="chk"><input type="checkbox" id="chk-trans" ${st.transOn ? 'checked' : ''}> Layout transitions</label>
-        <button class="act" id="tweak-restore" style="display:${(S.meta.hiddenCount || 0) > 0 ? 'block' : 'none'};margin-top:8px">Restore ${S.meta.hiddenCount || 0} removed item${(S.meta.hiddenCount || 0) === 1 ? '' : 's'}</button>
+        <label class="chk"><input type="checkbox" id="chk-cross"> Note-to-note links</label>
+        <label class="chk"><input type="checkbox" id="chk-trans"> Layout transitions</label>
+        <button class="act" id="tweak-restore" style="margin-top:8px"></button>
       </div></div>
       <div class="p-actions" data-sec="actions">
         <button class="act" id="btn-expand">Expand all</button>
@@ -1447,6 +1545,40 @@ window.BrainCore = (function () {
         <button class="act" id="btn-theme"></button>
         <button class="act" id="btn-bake" style="border-color:var(--accent);color:var(--accent)">Bake settings</button>
       </div>`;
+
+    panel.querySelector('#brain-search').placeholder = `Search ${(S.meta.totalFiles || 0).toLocaleString()} files… ( / )`;
+    const colours = panel.querySelector('[data-sec="colours"]');
+    colours.before(
+      seg('layout', 'Layout', [{ v: 'force', label: 'Force' }, { v: 'circle', label: 'Circle' }, { v: 'hex', label: 'Hex' }, { v: 'rings', label: 'Rings' }, { v: 'deck', label: 'Deck' }], st.layout),
+      seg('view', 'View', [{ v: 'context', label: 'Departments' }, { v: 'folders', label: 'Folders' }], st.view),
+      seg('color', 'Colour by', [{ v: 'dept', label: 'Department' }, { v: 'access', label: 'Access' }], st.colorBy),
+      seg('acc', 'Access filter', [{ v: 'all', label: 'All' }, { v: 'remote', label: 'Remote' }, { v: 'local', label: 'This computer' }], st.acc)
+    );
+    const variant = skin.variantSeg;
+    if (variant) colours.before(seg('variant', variant.label, variant.options, st[variant.key]));
+
+    const tweak = panel.querySelector('#tweak-body');
+    tweak.prepend(...sliders.map(({ k, label }) => {
+      const value = st[k] ?? 0.5;
+      const readout = element('span', 'sl-val', value.toFixed(2));
+      readout.id = 'v-' + k;
+      const input = element('input');
+      input.type = 'range';
+      input.min = 0;
+      input.max = 100;
+      input.value = value * 100;
+      input.dataset.k = k;
+      return element('div', 'sl', element('div', 'sl-head', element('span', '', label), readout), input);
+    }));
+    panel.querySelector('#chk-cross').checked = st.cross;
+    panel.querySelector('#chk-trans').checked = st.transOn;
+    function updateRestoreButton() {
+      const count = S.meta.hiddenCount || 0;
+      const button = panel.querySelector('#tweak-restore');
+      button.style.display = count > 0 ? 'block' : 'none';
+      button.textContent = `Restore ${count} removed item${count === 1 ? '' : 's'}`;
+    }
+    updateRestoreButton();
 
     wireSeg('seg-layout', v => setLayout(v));
     wireSeg('seg-view', v => { S.st.view = v; persistSt(); S.repCache.clear(); reaggregate(); refreshLayout(0.8); rebuildLegend(); });
@@ -1522,12 +1654,7 @@ window.BrainCore = (function () {
         ingest(data);
         refreshLayout(0.8);
         S.cam = keep.cam;
-        const btn = document.getElementById('tweak-restore');
-        if (btn) {
-          const n2 = S.meta.hiddenCount || 0;
-          btn.style.display = n2 > 0 ? 'block' : 'none';
-          btn.textContent = `Restore ${n2} removed item${n2 === 1 ? '' : 's'}`;
-        }
+        updateRestoreButton();
         toast('Rescanned: ' + data.meta.totalFiles.toLocaleString() + ' files in ' + data.meta.scanMs + 'ms');
       } catch (e) { toast('Rescan failed'); }
       splash(false);
@@ -1548,20 +1675,24 @@ window.BrainCore = (function () {
       clearTimeout(debounce);
       debounce = setTimeout(async () => {
         const q = input.value.trim();
-        if (!q) { results.innerHTML = ''; results.style.display = 'none'; return; }
+        if (!q) { results.replaceChildren(); results.style.display = 'none'; return; }
         const r = await fetch('/api/search?q=' + encodeURIComponent(q));
         const d = await r.json();
         results.style.display = 'block';
-        results.innerHTML = d.results.slice(0, 14).map(x => `
-          <div class="res" data-path="${escapeAttr(x.path)}" data-type="${x.type}">
-            <span class="dot" style="background:${x.layer === 'S' ? S.layerColor.S : (S.deptColor[x.dept] || '#8fa3ad')}"></span>
-            <span class="r-name">${x.name}${x.type === 'dir' ? '/' : ''}</span>
-            <span class="r-path">${x.path}</span>
-          </div>`).join('') || '<div class="res-none">No hits</div>';
-        results.querySelectorAll('.res').forEach(el => el.onclick = () => {
-          results.style.display = 'none'; input.value = '';
-          jumpTo(el.dataset.path);
+        const rows = d.results.slice(0, 14).map(x => {
+          const color = x.layer === 'S' ? S.layerColor.S : (S.deptColor[x.dept] || '#8fa3ad');
+          const name = x.name + (x.type === 'dir' ? '/' : '');
+          const row = element('div', 'res', dot(color), element('span', 'r-name', name), element('span', 'r-path', x.path));
+          row.dataset.path = x.path;
+          row.dataset.type = x.type;
+          row.onclick = () => {
+            results.style.display = 'none'; input.value = '';
+            jumpTo(x.path);
+          };
+          return row;
         });
+        results.replaceChildren(...rows);
+        if (!rows.length) results.append(element('div', 'res-none', 'No hits'));
       }, 180);
     };
     input.onblur = () => setTimeout(() => { results.style.display = 'none'; }, 250);
@@ -1573,34 +1704,46 @@ window.BrainCore = (function () {
   function updateStatsHUD() {
     const el = document.getElementById('brain-stats');
     if (!el || !S.meta.totalFiles) return;
-    el.innerHTML = `${S.meta.totalFiles.toLocaleString()} files · ${S.meta.mdLinks.toLocaleString()} links · scanned in ${(S.meta.scanMs / 1000).toFixed(1)}s · <b>${S.visible.filter(n => !n._hidden).length.toLocaleString()}</b> on canvas`;
+    el.replaceChildren(`${S.meta.totalFiles.toLocaleString()} files · ${S.meta.mdLinks.toLocaleString()} links · scanned in ${(S.meta.scanMs / 1000).toFixed(1)}s · `,
+      element('b', '', S.visible.filter(n => !n._hidden).length.toLocaleString()), ' on canvas');
   }
 
   function rebuildLegend() {
     const el = document.getElementById('brain-legend');
     const st = S.st;
-    const deptRows = S.departments.map(d => {
-      const count = S.visible.filter(n => (n.type === 'file' || n.type === 'dir') && n.layer !== 'S' && n.dept === d.key).length;
-      return `<div class="lg-row ${st.depts[d.key] === false ? 'off' : ''}" data-dept="${d.key}">
-        <span class="dot" style="background:${d.color}"></span><span>${d.label}</span><span class="lg-n">${count}</span></div>`;
-    }).join('');
-    const layerRows = S.layers.map(l => {
+    function row(kind, key, enabled, marker, label, count) {
+      const item = element('div', enabled === false ? 'lg-row off' : 'lg-row', marker,
+        element('span', '', label), element('span', 'lg-n', count));
+      item.dataset[kind] = key;
+      el.append(item);
+    }
+    el.replaceChildren(element('div', 'lg-sub', 'Layers ', element('span', 'lg-hint', '· click to filter')));
+    for (const l of S.layers) {
       const count = l.key === 'M' ? '' : S.visible.filter(n => (l.key === 'S' && n.layer === 'S' && (n.type === 'file' || n.type === 'dir')) || (l.key === 'A' && n.type === 'app') || (l.key === 'R' && n.type === 'routine' && n.layer !== 'X') || (l.key === 'X' && n.type === 'routine' && n.layer === 'X')).length;
-      return `<div class="lg-row ${st.layers[l.key] === false ? 'off' : ''}" data-layer="${l.key}">
-        <span class="dot dot-${l.shape}" style="background:${l.color}"></span><span>${l.label}</span><span class="lg-n">${count}</span></div>`;
-    }).join('');
-    const h = S.remote;
-    el.innerHTML = `
-      <div class="lg-sub">Layers <span class="lg-hint">· click to filter</span></div>${layerRows}
-      <div class="lg-sub">Departments</div>${deptRows}
-      ${(S.agentNodes && S.agentNodes.length) ? `<div class="lg-sub">Agents <span class="lg-hint">· click to toggle · dot to spotlight</span></div>` +
-      S.agentNodes.map(a => {
-        const c = colorOf(a);
+      const marker = dot(l.color);
+      marker.className += ' dot-' + l.shape;
+      row('layer', l.key, st.layers[l.key], marker, l.label, count);
+    }
+    el.append(element('div', 'lg-sub', 'Departments'));
+    for (const d of S.departments) {
+      const count = S.visible.filter(n => (n.type === 'file' || n.type === 'dir') && n.layer !== 'S' && n.dept === d.key).length;
+      row('dept', d.key, st.depts[d.key], dot(d.color), d.label, count);
+    }
+    if (S.agentNodes?.length) {
+      el.append(element('div', 'lg-sub', 'Agents ', element('span', 'lg-hint', '· click to toggle · dot to spotlight')));
+      for (const a of S.agentNodes) {
+        const marker = dot(colorOf(a));
+        marker.dataset.spot = a.id;
+        marker.style.borderRadius = '50%';
         const sub = a.reach ? a.reachTotal.toLocaleString() + ' files' : ((a.links || []).length + ' grants');
-        return `<div class="lg-row ${st.agents[a.id] === false ? 'off' : ''}" data-agent="${a.id}">
-          <span class="dot" data-spot="${a.id}" style="background:${c};border-radius:50%"></span><span>${a.label}</span><span class="lg-n">${sub}</span></div>`;
-      }).join('') +
-      (h && !h._hidden ? `<div class="lg-hint" style="margin-top:4px">Remote agent: ${h.secretsExcluded} secrets locked out</div>` : '') : ''}`;
+        row('agent', a.id, st.agents[a.id], marker, a.label, sub);
+      }
+      if (S.remote && !S.remote._hidden) {
+        const hint = element('div', 'lg-hint', `Remote agent: ${S.remote.secretsExcluded} secrets locked out`);
+        hint.style.marginTop = '4px';
+        el.append(hint);
+      }
+    }
     el.querySelectorAll('[data-dept]').forEach(r => r.onclick = () => {
       const k = r.dataset.dept; st.depts[k] = st.depts[k] === false; persistSt(); rebuildLegend();
     });
@@ -1682,9 +1825,17 @@ window.BrainCore = (function () {
   function buildColorPanel() {
     const body = document.getElementById('clr-body');
     if (!body) return;
-    body.innerHTML = colorSlots().map(([g, k, label, val]) => `
-      <div class="clr"><span>${label}</span><input type="color" data-g="${g}" data-k="${k}" value="${F.norm(val || '#888888')}"></div>`).join('')
-      + '<button class="act" id="clr-reset" style="width:100%;margin-top:8px">Reset colours</button>';
+    const reset = element('button', 'act', 'Reset colours');
+    reset.id = 'clr-reset';
+    reset.style.cssText = 'width:100%;margin-top:8px';
+    body.replaceChildren(...colorSlots().map(([g, k, label, val]) => {
+      const input = element('input');
+      input.type = 'color';
+      input.dataset.g = g;
+      input.dataset.k = k;
+      input.value = F.norm(val || '#888888');
+      return element('div', 'clr', element('span', '', label), input);
+    }), reset);
     body.querySelectorAll('input[type=color]').forEach(inp => {
       inp.oninput = () => {
         const g = inp.dataset.g, k = inp.dataset.k, v = inp.value;
@@ -1839,5 +1990,5 @@ window.BrainCore = (function () {
     ctx.restore();
   };
 
-  return { boot, S, expandDir, expandAll, collapseDir, jumpTo, openViewer, apiOpen, toast, flyToNode, select, setLayout, refreshLayout, rebuildFocus, tipHTML, persistSt, resetCam, rebuildLegend, placeRings };
+  return { boot, S, expandDir, expandAll, collapseDir, jumpTo, openViewer, apiOpen, toast, flyToNode, select, setLayout, refreshLayout, rebuildFocus, renderTip, persistSt, resetCam, rebuildLegend, placeRings };
 })();

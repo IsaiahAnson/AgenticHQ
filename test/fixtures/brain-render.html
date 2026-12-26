@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AgenticHQ rendering regression test</title>
+<script src="../../brain/vendor/marked.min.js"></script>
+<script src="../../brain/vendor/purify.min.js"></script>
+<script src="../../brain/_core.js"></script>
+<script src="../../views/calendar-board.js"></script>
+<output>pending</output>
+<div id="brain-tip"></div>
+<div id="brain-card"></div>
+<div id="hover"></div>
+<div id="brain-viewer">
+  <div class="v-title"></div><div class="v-path"></div><div class="v-body"></div>
+  <button class="v-open"></button><button class="v-copy"></button>
+</div>
+<script>
+  const sample = '<img src=x onerror=alert(1)>';
+  const $ = selector => document.querySelector(selector);
+  let alerted = false;
+  window.alert = () => { alerted = true; };
+  function check(condition, message) {
+    if (!condition || alerted || $('img, [onerror]')) throw new Error(message);
+  }
+  async function openFile(data) {
+    window.fetch = async () => ({ json: async () => data });
+    await BrainCore.openViewer('notes/example.md');
+  }
+  async function run() {
+    BrainCore.S.st = {};
+    const app = { type: 'app', label: sample, kind: 'tool', desc: sample };
+    BrainCore.renderTip($('#brain-tip'), app);
+    BrainCore.select(app);
+    $('#hover').replaceChildren(CalendarBoard.summary({ title: sample, sourceLabel: sample }));
+    for (const selector of ['#brain-tip b', '.card-title', '.card-desc', '#hover b', '#hover small']) {
+      check($(selector).textContent.includes(sample), selector);
+    }
+    await openFile({ error: sample });
+    check($('.v-loading').textContent === sample, 'file error');
+    await openFile({ content: '---\nname: ' + sample + '\n---\n# Title\n\n' + sample +
+      '\n\n[local](other.md) and [unsafe](javascript:alert(1))' });
+    check($('.fm-block dd').textContent === sample, 'front matter');
+    check($('.md-body').textContent.includes(sample), 'raw HTML');
+    check($('.md-body h1').textContent === 'Title', 'heading');
+    check($('.md-body a[href]').getAttribute('href') === 'other.md', 'local link');
+    check(document.querySelectorAll('.md-body a[href]').length === 1, 'unsafe link');
+    window.DOMPurify = undefined;
+    await openFile({ content: sample });
+    check($('.code-body').textContent === sample, 'plain text fallback');
+  }
+  run().then(() => { $('output').textContent = 'passed'; }, e => { $('output').textContent = e.message; });
+</script>

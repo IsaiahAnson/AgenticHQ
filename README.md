@@ -198,4 +198,4 @@ Runs the `node --test` suites in `test/` and `tests/`. It needs Node 22 or newer
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-license-dark.svg"><img src="docs/art/icon-license-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> License
 
-MIT. Agentic HQ grew out of the RUBRIC Agentic OS starter kit by Jay E of [RoboNuggets](https://robonuggets.com), which is also MIT-licensed. Its original copyright and permission notice stay in [LICENSE](LICENSE), as the license requires. Bundled third-party files (three.js, d3, marked, thinking-orbs and two fonts) keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT. Agentic HQ grew out of the RUBRIC Agentic OS starter kit by Jay E of [RoboNuggets](https://robonuggets.com), which is also MIT-licensed. Its original copyright and permission notice stay in [LICENSE](LICENSE), as the license requires. Bundled third-party files (three.js, d3, marked, DOMPurify, thinking-orbs and two fonts) keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

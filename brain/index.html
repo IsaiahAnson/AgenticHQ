@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../assets/hq-tokens.css"><link rel="stylesheet" href="_core.css"><link rel="stylesheet" href="port.css">
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
 <script src="_icons.js"></script>
 <script src="_flows2.js"></script>
 <script src="snapshot.js"></script><script src="offline.js"></script><script src="../assets/time12.js"></script><script src="_core.js"></script>
@@ -516,7 +517,6 @@ body.lg-open #brain-legend{display:block!important}
     },
   };
 
-  // the tagline carries a serif italic accent
   const origBoot = BrainCore.boot;
   const sourceColor = skin.themes.dark.routerColor;
   skin.st = {...skin.st, spin:0, fileLabels:false};
@@ -527,8 +527,6 @@ body.lg-open #brain-legend{display:block!important}
     for(const n of S.nodes)if(n.type==='router')n.label='AGENTS md';
     window.dispatchEvent(new Event('quiet-native-ready'));
   });
-  const tag = document.querySelector('.hud-tag');
-  if (tag) tag.innerHTML = skin.tagline;
 })();
 </script>
 

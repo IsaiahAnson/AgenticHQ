@@ -26,7 +26,7 @@
   function changeZoom(direction){if(!direction)return easeHome();svg.transition().duration(180).call(zoom.scaleBy,direction>0?1.3:1/1.3);}
   $('zoom-in').onclick=()=>changeZoom(1);$('zoom-out').onclick=()=>changeZoom(-1);$('zoom-reset').onclick=easeHome;
 
-  function tip(e,html){$('hover').innerHTML=html;$('hover').hidden=false;moveOverlay($('hover'),e);}
+  function tip(e,summary){const hover=$('hover');hover.replaceChildren(summary);hover.hidden=false;moveOverlay(hover,e);}
   function moveOverlay(el,e){const x=e.clientX??innerWidth/2,y=e.clientY??innerHeight/2;el.style.left=Math.max(8,Math.min(x+15,innerWidth-el.offsetWidth-12))+'px';el.style.top=Math.max(8,Math.min(y+14,innerHeight-el.offsetHeight-12))+'px';}
   function hideHover(){$('hover').hidden=true;}
   function pop(e,title,body){hideHover();$('popover').innerHTML=`<header><h3>${esc(title)}</h3><button aria-label="Close details">×</button></header>${body}`;$('popover').hidden=false;moveOverlay($('popover'),e);$('popover').querySelector('header button').onclick=()=>{$('popover').hidden=true;};}

@@ -1844,17 +1844,20 @@ function buildWidgets() {
             <div id="wheelHint">CLICK + HOLD</div></div>
         </div>
         <button class="wx">×</button><div class="rs"></div>`;
-    } else if (APPBODIES[w.id]) {
+    } else if (Object.hasOwn(APPBODIES, w.id)) {
       el.innerHTML = `<div class="wh"><span class="g">⠿</span>
-        <canvas class="hic" data-h="${w.id}" width="24" height="24" style="width:24px;height:24px"></canvas>
-        <span>${w.name}</span><span class="tick">${APPTICKS[w.id] || ''}</span>${APPHBTN[w.id] || ''}</div>
+        <canvas class="hic" width="24" height="24" style="width:24px;height:24px"></canvas>
+        <span class="widget-name"></span><span class="tick">${APPTICKS[w.id] || ''}</span>${APPHBTN[w.id] || ''}</div>
         <div class="wb live" style="display:flex; flex-direction:column">${APPBODIES[w.id]}</div>
         <button class="wx">×</button><div class="rs"></div>`;
+      el.querySelector('.hic').dataset.h = w.id;
+      el.querySelector('.widget-name').textContent = w.name;
     } else {
       el.innerHTML = `<div class="wh"><span class="g">⠿</span>
-        <span>${w.name}</span><span class="tick">awaiting widget</span></div>
+        <span class="widget-name"></span><span class="tick">awaiting widget</span></div>
         <div class="wb">${bodyHTML(w)}</div>
         <button class="wx">×</button><div class="rs"></div>`;
+      el.querySelector('.widget-name').textContent = w.name;
     }
     document.body.appendChild(el); els[w.id] = el;
   });

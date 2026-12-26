@@ -72,9 +72,17 @@
   return dayText+' · '+timeText;
  }
  function usageLine(r){const w=week(r);if(w.measured)return w.runs?compact(w.tokens)+' tokens · '+dollars(w.credits)+' API in the last 7 days ('+w.runs+' runs, measured)':'No runs in the last 7 days · '+compact(w.perRun)+' tokens per run (measured)';return 'Tokens and API $: not measured'}
- function summary(r){return '<b>'+esc(r.title)+'</b><small>'+esc(ownerName(r))+' · '+STATUS[status(r)]+'</small><p>'+esc(when(r))+'</p><small>'+usageLine(r)+'</small>'}
+ function summary(r){
+  const content=document.createDocumentFragment();
+  function line(tag,text){const el=document.createElement(tag);el.textContent=text;content.append(el)}
+  line('b',r.title);
+  line('small',ownerName(r)+' · '+STATUS[status(r)]);
+  line('p',when(r));
+  line('small',usageLine(r));
+  return content;
+ }
  function details(r){const on=new Set(r.days||[]),w=week(r),m=w.measured,nm='Not measured';
-  return '<div class="pop-owner">'+owner(r)+'<span>'+esc(ownerName(r))+' · '+STATUS[status(r)]+'</span></div><dl><dt>When</dt><dd>'+esc(when(r))+'</dd><dt>Schedule</dt><dd>'+esc(timeText(r.scheduleText||''))+'</dd><dt>Days</dt><dd class="pop-days">'+DAYS.map((d,j)=>'<span class="'+(on.has(j)?'on':'')+'">'+d+'</span>').join('')+'</dd><dt>Runs, last 7 days</dt><dd>'+(m?w.runs+(w.scheduled!==w.runs?' of '+w.scheduled+' scheduled':''):nm)+'</dd><dt>Tokens, last 7 days</dt><dd>'+(m?compact(w.tokens)+' ('+compact(w.perRun)+' per run)':nm)+'</dd><dt>API $, last 7 days</dt><dd>'+(m?dollars(w.credits)+' ('+dollars(w.perRunCost)+' per run)':nm)+'</dd><dt>Source</dt><dd>'+esc(r.source||'')+(r.sourceAsOf?', saved '+new Date(r.sourceAsOf).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'')+'</dd></dl>'+(r.summary?'<p class="pop-summary">'+esc(r.summary)+(r.summary.length>=295&&!/[.!?]$/.test(r.summary)?'…':'')+'</p>':'')+'<small>'+esc(weekBasis(r))+'</small>'}
+  return '<div class="pop-owner">'+owner(r)+'<span>'+esc(ownerName(r))+' · '+STATUS[status(r)]+'</span></div><dl><dt>When</dt><dd>'+esc(when(r))+'</dd><dt>Schedule</dt><dd>'+esc(timeText(r.scheduleText||''))+'</dd><dt>Days</dt><dd class="pop-days">'+DAYS.map((d,j)=>'<span class="'+(on.has(j)?'on':'')+'">'+d+'</span>').join('')+'</dd><dt>Runs, last 7 days</dt><dd>'+(m?esc(w.runs)+(w.scheduled!==w.runs?' of '+w.scheduled+' scheduled':''):nm)+'</dd><dt>Tokens, last 7 days</dt><dd>'+(m?compact(w.tokens)+' ('+compact(w.perRun)+' per run)':nm)+'</dd><dt>API $, last 7 days</dt><dd>'+(m?dollars(w.credits)+' ('+dollars(w.perRunCost)+' per run)':nm)+'</dd><dt>Source</dt><dd>'+esc(r.source||'')+(r.sourceAsOf?', saved '+new Date(r.sourceAsOf).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'')+'</dd></dl>'+(r.summary?'<p class="pop-summary">'+esc(r.summary)+(r.summary.length>=295&&!/[.!?]$/.test(r.summary)?'…':'')+'</p>':'')+'<small>'+esc(weekBasis(r))+'</small>'}
  function runsOf(times){const runs=[];for(const t of times){const run=runs.at(-1);if(run&&t-run.at(-1)<=60)run.push(t);else runs.push([t])}return runs}
  function layout(D,W,H){
   index(D);const byId=new Map(D.calendar.routines.map(r=>[r.id,r])),parts=[],nodes=[];events=[];
