@@ -7,8 +7,6 @@
   </picture>
 </p>
 
-<h1 align="center">Agentic HQ</h1>
-
 <p align="center">
   <strong>A local mission control for AI coding agents: what your agents run, build, and learn on one localhost page.</strong>
 </p>
