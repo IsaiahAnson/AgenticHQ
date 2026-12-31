@@ -1,5 +1,10 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/banner-dark.svg"><img src="docs/art/banner-light.svg" width="100%" alt="Agentic HQ, a local mission control for AI coding agents. The banner shows the ring of agent-built pages around the Second Brain orb, with four of the homepage widgets beside it." /></picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 960px)" srcset="docs/art/agentic-hq-mobile.webp" />
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/art/agentic-hq.webp" />
+    <source media="(max-width: 960px)" srcset="docs/art/agentic-hq-mobile.svg" />
+    <img src="docs/art/agentic-hq.svg" width="100%" align="top" alt="Agentic HQ. A radio observatory above a mountain lake under the northern lights." />
+  </picture>
 </p>
 
 <h1 align="center">Agentic HQ</h1>
