@@ -34,9 +34,38 @@ It works with Claude Code, Codex, GitHub Copilot CLI and the Claude API, runs on
 - **Local-First Security:** Both servers listen on `127.0.0.1` only and enforce local `Host`/`Origin` checks.
 - **Safe Sandbox Demo:** Run `npm run demo` to explore with made-up data without touching your real files or logs.
 
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/art/icon-widgets-dark.svg"><img src="docs/art/icon-widgets-light.svg" width="30" height="30" align="absmiddle" alt=""></picture> In development
+
+These desktop and Android previews use fictional data in a newer local build. On the office floor, each desk shows an agent’s current task. The demo below runs the version included in this repository.
+
 <p align="center">
-  <img src="docs/screenshots/home.webp" alt="Agentic HQ homepage on demo data: widgets around a ring of agent-built pages, with the Second Brain orb in the middle" width="840" />
+  <a href="https://raw.githubusercontent.com/IsaiahAnson/AgenticHQ/main/docs/screenshots/preview/floor.webp"><img src="docs/screenshots/preview/floor.webp" width="100%" alt="The office floor shows seven agents at their desks, one task awaiting review, micro apps, skills and scheduled runs." /></a>
 </p>
+
+<details>
+<summary><strong>Desktop</strong> · Orb and Routines</summary>
+
+The Orb groups pages from recent agent runs by day. Routines puts today’s schedule next to a week of results.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/IsaiahAnson/AgenticHQ/main/docs/screenshots/preview/orb.webp"><picture><source media="(max-width: 675px), (min-width: 768px) and (max-width: 969px)" srcset="docs/screenshots/preview/orb.webp" width="100%" /><img src="docs/screenshots/preview/orb.webp" width="49%" alt="The Orb with a ring of pages from recent agent runs." /></picture></a>
+  <a href="https://raw.githubusercontent.com/IsaiahAnson/AgenticHQ/main/docs/screenshots/preview/routines.webp"><picture><source media="(max-width: 675px), (min-width: 768px) and (max-width: 969px)" srcset="docs/screenshots/preview/routines.webp" width="100%" /><img src="docs/screenshots/preview/routines.webp" width="49%" alt="The Routines timeline with scheduled tasks, last run times and seven days of results." /></picture></a>
+</p>
+
+</details>
+
+<details>
+<summary><strong>Android</strong> · Apps, Today, Activity</summary>
+
+Launch a favorite micro app from Apps, review requests in Today and follow running tasks in Activity.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/IsaiahAnson/AgenticHQ/main/docs/screenshots/preview/apps.webp"><picture><source media="(max-width: 675px), (min-width: 768px) and (max-width: 969px)" srcset="docs/screenshots/preview/apps.webp" width="320" /><img src="docs/screenshots/preview/apps.webp" width="32%" alt="Android app launcher with two starred favorites above a searchable list of micro apps." /></picture></a>
+  <a href="https://raw.githubusercontent.com/IsaiahAnson/AgenticHQ/main/docs/screenshots/preview/today.webp"><picture><source media="(max-width: 675px), (min-width: 768px) and (max-width: 969px)" srcset="docs/screenshots/preview/today.webp" width="320" /><img src="docs/screenshots/preview/today.webp" width="32%" alt="Android Today with three review requests and scheduled routines." /></picture></a>
+  <a href="https://raw.githubusercontent.com/IsaiahAnson/AgenticHQ/main/docs/screenshots/preview/activity.webp"><picture><source media="(max-width: 675px), (min-width: 768px) and (max-width: 969px)" srcset="docs/screenshots/preview/activity.webp" width="320" /><img src="docs/screenshots/preview/activity.webp" width="32%" alt="Android Activity showing a running agent session, usage meters and recent automation results." /></picture></a>
+</p>
+
+</details>
 
 <img src="docs/art/divider.svg" width="100%" height="8" alt="">
 
@@ -48,7 +77,11 @@ npm run demo
 
 Then open http://localhost:50170.
 
-The demo copies the kit into a temporary sandbox and fills it with a made-up team: projects, inbox, calendar, routines, lessons and a month of agent usage. The server runs in demo mode: the feeds answer from `demo/fixtures/`, every action is refused, and your own files, agent logs and accounts are never read. Every screenshot below comes from it.
+The demo copies the kit into a temporary sandbox with fictional projects, an inbox, a calendar, routines, lessons and a month of agent usage. The server reads its feeds from `demo/fixtures/`, blocks all actions and never reads your files, agent logs or accounts. The screenshots from here on show the bundled demo.
+
+<p align="center">
+  <img src="docs/screenshots/home.webp" alt="The bundled demo dashboard with a ring of agent-built pages around the Second Brain orb and widgets on both sides." width="840" />
+</p>
 
 <img src="docs/art/divider.svg" width="100%" height="8" alt="">
 
